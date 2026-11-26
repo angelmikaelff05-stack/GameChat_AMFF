@@ -1,6 +1,7 @@
 package common;
 
 public class GameConstants {
+    //mensaje 21
     public static final String DISCOVER = "DISCOVER";
     public static final String ROOM = "ROOM";
 
