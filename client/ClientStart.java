@@ -1,8 +1,6 @@
 package client;
 
-import common.GameConstants;
-import common.RegisterNick;
-import common.RegisterResponse;
+import common.*;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -15,40 +13,53 @@ public class ClientStart {
 
     static void main() {
         Scanner sc = new Scanner(System.in);
+        Thread listenerThread;
         int tcpPort = discoverTcp(GameConstants.HOST, GameConstants.UDP_PORT);
-        System.out.println("PORT TCP " + tcpPort);
         if (tcpPort == -1){
-            System.out.println("No se pudo conectar a la sala ");
+            System.out.println("No se pudo conectar a la sala");
             return;
         }
         try (Socket socket = new Socket(GameConstants.HOST, tcpPort)){
-
-            System.out.println("Conectado al puerto " + tcpPort);
             ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
             out.flush();
-            ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
 
+            ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
+            String nick;
             while (true){
                 System.out.print("Ingresa un nickname: ");
-                String nick = sc.nextLine();
+                nick = sc.nextLine();
                 out.writeObject(new RegisterNick(nick));
                 out.flush();
 
                 Object o = in.readObject();
                 if (o instanceof RegisterResponse response){
                     if (response.isAccept()){
-                        System.out.println("Registrado como " + nick);
+                        System.out.println("Registrado como " + nick.trim());
                         break;
                     }else {
                         System.out.println(response.getReason());
                     }
                 }
-
             }
-            sc.nextLine();
-        }catch (IOException | ClassNotFoundException e){
+
+            //aqui debo de continuar con cloude. seguir el ultimo chat. Descansa
+            while (true){
+                listenerThread = new Thread(new ServerListener(in));
+                listenerThread.start();
+                String text = sc.nextLine();
+                if (text.isEmpty()){continue;}
+                out.writeObject(new ChatMessage(nick, text));
+                out.flush();
+                System.out.println("[Tú] " + text.trim());
+                Thread keyboardThread = new Thread(new KeyboardSender(sc, out, socket, nick));
+                keyboardThread.setDaemon(true);
+                keyboardThread.start();
+                listenerThread.join();
+            }
+        }catch (IOException | ClassNotFoundException | InterruptedException e){
             System.out.println(e.getMessage());
         }
+
 
     }
 
@@ -81,7 +92,6 @@ public class ClientStart {
                     }else {
                         System.out.println("Mensaje invalido por parte del servidor");
                     }
-
                 }catch (SocketTimeoutException e){
                     System.err.println("Intento Fallido...");
                 }

@@ -19,4 +19,6 @@ public class GameConstants {
     public static final int UDP_TIMEOUT_MS = 1000;
     public static final int UDP_MAX_ATTEMPTS = 3;
 
+    public static final String SERVER_TEXT = "[SERVIDOR]";
+
 }
