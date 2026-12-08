@@ -13,7 +13,6 @@ public class ChatMessage implements Serializable {
         this.text = text;
     }
 
-
     public String getPlayer() {
         return player;
     }
